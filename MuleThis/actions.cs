@@ -518,7 +518,7 @@ namespace MuleThis
                 {
                     handItems(target, () => prepareHandBySlot(item));
                 }
-                else if (workmanship != null)
+                else if (!String.IsNullOrEmpty(workmanship))
                 {
                     globalFilter.materialId = BestMatchingMaterialID(item);
 
