@@ -7,7 +7,8 @@ namespace MuleThis
     enum MuleTargetType
     {
         AutomaticTarget,
-        ManualTarget
+        ManualTarget,
+        CliTarget
     }
 
     class MuleTarget
@@ -40,6 +41,11 @@ namespace MuleThis
         public bool Equals(MuleTarget other)
         {
             return other != null && other.Id == Id && Type.Equals(other.Type);
+        }
+
+        public bool IsEmpty()
+        {
+            return Name == null || Name == PluginCore.NOTARGET;
         }
     }
 }

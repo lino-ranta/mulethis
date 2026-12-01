@@ -396,25 +396,36 @@ namespace MuleThis
         void byNameBtn_Hit(object sender, EventArgs e)
         {
             MuleTarget t = ((IButton)sender).Id == byNameSBtn.Id ? targetS : targetT;
-            handItems(t, prepareByName);
+            globalFilter.Reset();
+            globalFilter.mainOnly = fromMainOnlyChk.Checked;
+
+            handItems(t, () => prepareByName(byNameMatchTxt.Text, byNameNoMatchTxt.Text));
         }
 
         void weaponBtn_Hit(object sender, EventArgs e)
         {
             MuleTarget t = ((IButton)sender).Id == weaponSBtn.Id ? targetS : targetT;
+            globalFilter.Reset();
+            globalFilter.mainOnly = fromMainOnlyChk.Checked;
             handItems(t, prepareHandWeapons);
         }
 
         void armorBtn_Hit(object sender, EventArgs e)
         {
             MuleTarget t = ((IButton)sender).Id == armorSBtn.Id ? targetS : targetT;
+            globalFilter.Reset();
+            globalFilter.mainOnly = fromMainOnlyChk.Checked;
             handItems(t, prepareHandArmor);
         }
 
         void accsBtn_Hit(object sender, EventArgs e)
         {
             MuleTarget t = ((IButton)sender).Id == accsSBtn.Id ? targetS : targetT;
-            handItems(t, prepareHandAccs);
+            globalFilter.Reset();
+            globalFilter.mainOnly = fromMainOnlyChk.Checked;
+            globalFilter.maxTinks = accsUntinkedOnlyChk.Checked ? 0 : 10;
+
+            handItems(t, () => prepareHandBySlot(accsStyleCho.Text[accsStyleCho.Selected]));
         }
 
         void workSld_Change(object sender, MVIndexChangeEventArgs e)
@@ -425,6 +436,10 @@ namespace MuleThis
         void slvgBtn_Hit(object sender, EventArgs e)
         {
             MuleTarget t = ((IButton)sender).Id == slvgSBtn.Id ? targetS : targetT;
+
+            globalFilter.Reset();
+            globalFilter.mainOnly = fromMainOnlyChk.Checked;
+            globalFilter.materialId = getMaterialID(materialCho.Text[materialCho.Selected]);
             handItems(t, prepareHandSalvage);
         }
 
@@ -446,34 +461,40 @@ namespace MuleThis
 
         void btn_Hit(object sender, EventArgs e)
         {
+            globalFilter.Reset();
+            globalFilter.mainOnly = fromMainOnlyChk.Checked;
+
             IButton btn = (IButton)sender;
-            if (btn.Id == scrollsSBtn.Id)
+
+            MuleTarget target = btn.Name.EndsWith("SBtn") ? targetS : targetT;
+
+            if (btn.Id == scrollsSBtn.Id || btn.Id == scrollsTBtn.Id)
             {
-                handItems(targetS, prepareHandScrolls);
+                handItems(target, prepareHandScrolls);
             }
-            else if (btn.Id == moneySBtn.Id)
+            else if (btn.Id == moneySBtn.Id || btn.Id == moneyTBtn.Id)
             {
-                handItems(targetS, prepareHandMoney);
+                handItems(target, prepareHandMoney);
             }
-            else if (btn.Id == partialSBtn.Id)
+            else if (btn.Id == partialSBtn.Id || btn.Id == partialTBtn.Id)
             {
-                handItems(targetS, prepareHandPartial);
+                handItems(target, prepareHandPartial);
             }
-            else if (btn.Id == fullSBtn.Id)
+            else if (btn.Id == fullSBtn.Id || btn.Id == fullTBtn.Id)
             {
-                handItems(targetS, prepareHandFull);
+                handItems(target, prepareHandFull);
             }
-            else if (btn.Id == raresSBtn.Id)
+            else if (btn.Id == raresSBtn.Id || btn.Id == raresTBtn.Id)
             {
-                handItems(targetS, prepareHandRares);
+                handItems(target, prepareHandRares);
             }
-            else if (btn.Id == level8SBtn.Id)
+            else if (btn.Id == level8SBtn.Id || btn.Id == level8TBtn.Id)
             {
-                handItems(targetS, prepareHandComps);
+                handItems(target, prepareHandComps);
             }
-            else if (btn.Id == diSBtn.Id)
+            else if (btn.Id == diSBtn.Id || btn.Id == diTBtn.Id)
             {
-                handItems(targetS, prepareHandDITrophies);
+                handItems(target, prepareHandDITrophies);
             }
             else if (btn.Id == tokensSBtn.Id)
             {
@@ -482,34 +503,6 @@ namespace MuleThis
             else if (btn.Id == trophiesSBtn.Id)
             {
                 handItems(getGarbage(), prepareHandTrophies);
-            }
-            else if (btn.Id == scrollsTBtn.Id)
-            {
-                handItems(targetT, prepareHandScrolls);
-            }
-            else if (btn.Id == moneyTBtn.Id)
-            {
-                handItems(targetT, prepareHandMoney);
-            }
-            else if (btn.Id == partialTBtn.Id)
-            {
-                handItems(targetT, prepareHandPartial);
-            }
-            else if (btn.Id == fullTBtn.Id)
-            {
-                handItems(targetT, prepareHandFull);
-            }
-            else if (btn.Id == raresTBtn.Id)
-            {
-                handItems(targetT, prepareHandRares);
-            }
-            else if (btn.Id == level8TBtn.Id)
-            {
-                handItems(targetS, prepareHandComps);
-            }
-            else if (btn.Id == diTBtn.Id)
-            {
-                handItems(targetT, prepareHandDITrophies);
             }
         }
 

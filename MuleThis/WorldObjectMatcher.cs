@@ -1,6 +1,7 @@
 using Decal.Adapter;
 using Decal.Adapter.Wrappers;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 public interface WorldObjectMatcher
 {
@@ -21,43 +22,39 @@ public class ObjectClassWorldObjectMatcher : WorldObjectMatcher
     }
 }
 
-public class AccessoryWorldObjectMatcher : WorldObjectMatcher
+public class EquipableSlotWorldObjectMatcher : WorldObjectMatcher
 {
 
-    public static string ANY_JEWELRY = "<any Jewelry>";
-    public static string ANY_CLOTHES = "<any Underwear>";
-
     private List<int> Includes;
-    public AccessoryWorldObjectMatcher(string accsSelector)
+    public EquipableSlotWorldObjectMatcher(string accsSelector)
     {
         this.Includes = new List<int>();
 
         bool all = accsSelector.Equals("<any>");
-        bool allJewels = all || accsSelector.Equals(ANY_JEWELRY);
-        bool allUnderwear = all || accsSelector.Equals(ANY_CLOTHES);
+        bool allJewels = all || Regex.IsMatch(accsSelector, "jewel", RegexOptions.IgnoreCase);
+        bool allUnderwear = all || Regex.IsMatch(accsSelector, "underwear", RegexOptions.IgnoreCase) || Regex.IsMatch(accsSelector, "undies", RegexOptions.IgnoreCase);
 
-        if (allJewels || accsSelector.Contains("Bracelet"))
+        if (allJewels || Regex.IsMatch(accsSelector, "brace", RegexOptions.IgnoreCase))
         {
             this.Includes.Add(196608);
         }
-        if (allJewels || accsSelector.Contains("Necklace"))
+        if (allJewels || Regex.IsMatch(accsSelector, "neck", RegexOptions.IgnoreCase))
         {
             this.Includes.Add(32768);
         }
-        if (allJewels || accsSelector.Contains("Ring"))
+        if (allJewels || Regex.IsMatch(accsSelector, "ring", RegexOptions.IgnoreCase))
         {
             this.Includes.Add(786432);
         }
-        if (allJewels || accsSelector.Contains("Trinket"))
+        if (allJewels || Regex.IsMatch(accsSelector, "trinket", RegexOptions.IgnoreCase))
         {
             this.Includes.Add(67108864); 
         }
-
-        if (allUnderwear || accsSelector.Contains("Pants"))
+        if (allUnderwear || Regex.IsMatch(accsSelector, "pants", RegexOptions.IgnoreCase))
         {
             this.Includes.Add(196);
         }
-        if (allUnderwear || accsSelector.Contains("Shirt"))
+        if (allUnderwear || Regex.IsMatch(accsSelector, "shirt", RegexOptions.IgnoreCase))
         {
             this.Includes.Add(26);
             this.Includes.Add(30);

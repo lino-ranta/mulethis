@@ -76,6 +76,11 @@ namespace MuleThis
             return wo != null && (wo.ObjectClass == ObjectClass.TradeNote || "Pyreal".Equals(wo.Name));
         }
 
+        bool itemIsLootKey(WorldObject wo)
+        {
+            return wo != null && (wo.Name.Equals("Mana Forge Key") || wo.Name.EndsWith("Legendary Key"));
+        }
+
         bool itemIsLevel8Comp(WorldObject wo)
         {
             return wo != null && (wo.ObjectClass == ObjectClass.Misc || wo.ObjectClass == ObjectClass.CraftedAlchemy) && getLevel8Comps().Contains(wo.Name);

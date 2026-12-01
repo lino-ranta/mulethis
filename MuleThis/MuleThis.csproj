@@ -71,6 +71,7 @@
     <Compile Include="charStats.cs" />
     <Compile Include="chatEvents.cs" />
     <Compile Include="GameData.cs" />
+    <Compile Include="GlobalFilter.cs" />
     <Compile Include="mainView.cs" />
     <Compile Include="ErrorLogging.cs" />
     <Compile Include="MuleTarget.cs" />

@@ -2,6 +2,7 @@
 using Decal.Adapter.Wrappers;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 
@@ -60,6 +61,39 @@ namespace MuleThis
             ViewUpdateTexts();
         }
 
+        MuleTarget FindTargetByName(string name)
+        {
+            if (!String.IsNullOrEmpty(name))
+            {
+                WorldObject found = null;
+
+                WorldObjectCollection directMatches = Core.WorldFilter.GetByName(name);
+                if (directMatches != null && directMatches.Count > 0)
+                {
+                    found = directMatches.Current;
+                }
+
+                if (found == null)
+                {
+                    foreach (WorldObject wo in Core.WorldFilter.GetByObjectClass(ObjectClass.Player))
+                    {
+                        if (wo.Name == name || Regex.IsMatch(wo.Name, name))
+                        {
+                            found = wo;
+                            break;
+                        }
+                    }
+                }
+
+                if (found != null)
+                {
+                    return new MuleTarget(MuleTargetType.CliTarget, found.Id, found.Name);
+                }
+            }
+            
+            return new MuleTarget();
+        }
+
         int levelWieldReq(WorldObject wo)
         {
             const LongValueKey WieldReqType2 = (LongValueKey)270;
@@ -83,9 +117,18 @@ namespace MuleThis
 
         void handItems(MuleTarget t, FillItemList fillItemList)
         {
-            tm.stopTimer(TIMER_HANDITEMS);
             WorldObject wo = Core.WorldFilter[t.Id];
-            if (wo != null && t != null)
+
+            if (Core.CharacterFilter.Name.Equals(wo?.Name))
+            {
+                return;
+            }
+
+            tm.stopTimer(TIMER_HANDITEMS);
+            
+            //WriteToChat(String.Format("handItems called for {0} {1}", t.Name, t.IsEmpty()));
+
+            if (wo != null && t != null && !t.IsEmpty())
             {
                 currentTarget = t;
                 fillItemList();
@@ -150,6 +193,21 @@ namespace MuleThis
             foreach (WorldObject wo in Core.WorldFilter.GetInventory())
             {
                 if (wo.ObjectClass == ObjectClass.Salvage && wo.Values(LongValueKey.UsesRemaining, 100) != 100)
+                {
+                    if (isInAllowedPack(wo))
+                    {
+                        itemsToHand.Add(wo.Id);
+                    }
+                }
+            }
+        }
+
+        void prepareHandKeys()
+        {
+            itemsToHand.Clear();
+            foreach (WorldObject wo in Core.WorldFilter.GetInventory())
+            {
+                if (itemIsLootKey(wo))
                 {
                     if (isInAllowedPack(wo))
                     {
@@ -234,22 +292,21 @@ namespace MuleThis
             }
         }
 
-        void prepareByName()
+        void prepareByName(string search, string exclude = null)
         {
             itemsToHand.Clear();
-            String s = String.IsNullOrEmpty(byNameMatchTxt.Text) ? null : byNameMatchTxt.Text.Trim();
-            if (String.IsNullOrEmpty(s))
+
+            if (String.IsNullOrEmpty(search))
             {
                 WriteToChat("Please enter a string to match item names against.");
                 return;
             }
             try
             {
-                Regex p = new Regex(s, RegexOptions.IgnoreCase);
+                Regex p = new Regex(search, RegexOptions.IgnoreCase);
                 try
                 {
-                    s = byNameNoMatchTxt.Text == null ? null : byNameNoMatchTxt.Text.Trim();
-                    Regex n = String.IsNullOrEmpty(s) ? null : new Regex(s, RegexOptions.IgnoreCase);
+                    Regex n = String.IsNullOrEmpty(exclude) ? null : new Regex(exclude, RegexOptions.IgnoreCase);
                     foreach (WorldObject wo in Core.WorldFilter.GetInventory())
                     {
                         if (p.IsMatch(wo.Name) && (n == null || !n.IsMatch(wo.Name)))
@@ -261,12 +318,12 @@ namespace MuleThis
                         }
                     }
                 }
-                catch (System.ArgumentException ex)
+                catch (ArgumentException ex)
                 {
                     WriteToChat(String.Format("Could not convert {0} to a regular expression.", byNameNoMatchTxt.Text));
                 }
             }
-            catch (System.ArgumentException ex)
+            catch (ArgumentException ex)
             {
                 WriteToChat(String.Format("Could not convert {0} to a regular expression.", byNameMatchTxt.Text));
             }
@@ -329,27 +386,23 @@ namespace MuleThis
             }
         }
 
-        void prepareHandAccs()
+        void prepareHandBySlot(string slotDescription)
         {
             itemsToHand.Clear();
 
-            string accsStyleKey = accsStyleCho.Text[accsStyleCho.Selected];
-
-            //WriteToChat(string.Format("{0} {1}", accsStyleCho.Selected, accsStyleKey));
-
-            WorldObjectMatcher matcher = new AccessoryWorldObjectMatcher(accsStyleKey);
+            WorldObjectMatcher matcher = new EquipableSlotWorldObjectMatcher(slotDescription);
 
             foreach (WorldObject wo in Core.WorldFilter.GetInventory())
             {
                 if (isInAllowedPack(wo))
                 {
-                    if (!accsUntinkedOnlyChk.Checked || wo.Values(LongValueKey.NumberTimesTinkered, 0) < 1)
+                    if (wo.Values(LongValueKey.NumberTimesTinkered, 0) <= globalFilter.maxTinks)
                     {
                         if (matcher.IsMatch(wo))
                         {
                             int wieldReq = levelWieldReq(wo);
 
-                            if (wieldReq >= accsMinWieldSld.Position && wieldReq <= accsMaxWieldSld.Position)
+                            if (wieldReq >= globalFilter.minWield && wieldReq <= globalFilter.maxWield)
                             {
                                 itemsToHand.Add(wo.Id);
                             }
@@ -368,7 +421,7 @@ namespace MuleThis
                 {
                     if (isInAllowedPack(wo))
                     {
-                        if (wo.Values(LongValueKey.Material, 0) == getMaterialID(materialCho.Text[materialCho.Selected]))
+                        if (wo.Values(LongValueKey.Material, 0) == globalFilter.materialId)
                         {
                             double work = Math.Floor(wo.Values(DoubleValueKey.SalvageWorkmanship, 0));
                             if (work >= minworkSld.Position && work <= maxworkSld.Position) itemsToHand.Add(wo.Id);
@@ -380,11 +433,117 @@ namespace MuleThis
 
         private bool isInAllowedPack(WorldObject wo)
         {
-            return (fromMainOnlyChk.Checked ? itemContainerIsChar(wo) : true)
+            return (globalFilter.mainOnly ? itemContainerIsChar(wo) : true)
                 && wo.ObjectClass != ObjectClass.Foci
                 && wo.ObjectClass != ObjectClass.Container
                 && wo.Values(LongValueKey.EquippedSlots, 0) == 0
-                && wo.Values(LongValueKey.Attuned, 0) < 1; ;
+                && wo.Values(LongValueKey.Attuned, 0) < 1;
+        }
+
+        void ExecuteCommand(string text)
+        {
+            try
+            {
+                Match matches = Regex.Match(text, @"^(/mule[ ])?
+                    (?<item>[a-zA-Z0-9.'<>!-]+)
+                    (?<byslot>[ ]as[ ]slot)?
+                    (?<mainpack>[ ]from[ ]main)?
+                    ([ ]work=(?<workmanship>[0-9]{1,2}))?
+                    ([ ]minwield=(?<minWield>[0-9]{1,3}))?
+                    ([ ]maxwield=(?<maxWield>[0-9]{1,3}))?
+                    ([ ]maxtinks=(?<maxTinks>[0-9]{1,2}))?
+                    ([ ]to[ ](?<target>[ a-zA-Z0-9.'-]+))?$", RegexOptions.IgnorePatternWhitespace);
+
+                string item = matches?.Groups["item"]?.Value;
+
+                if (String.IsNullOrEmpty(item))
+                {
+                    WriteToChat("No valid item selector specified");
+                    return;
+                }
+
+                string commandTarget = matches?.Groups["target"]?.Value;
+
+                MuleTarget target = (new List<MuleTarget>() { FindTargetByName(matches?.Groups["target"]?.Value), targetT, targetS }).FirstOrDefault(t => !t.IsEmpty());
+
+                if (target == null)
+                {
+                    WriteToChat("No valid target, not handing items.");
+                    return;
+                }
+
+                globalFilter.Reset();
+                globalFilter.mainOnly = !String.IsNullOrEmpty(matches?.Groups["mainpack"]?.Value);
+                globalFilter.ParseMaxTinks(matches?.Groups["maxTinks"]?.Value ?? "9999");
+                globalFilter.ParseMinWield(matches?.Groups["minWield"]?.Value ?? "9999");
+                globalFilter.ParseMaxWield(matches?.Groups["maxWield"]?.Value ?? "9999");
+
+                //WriteToChat(String.Format("ExecuteCommand called for {0} {1} with {2}", target.Name, target.IsEmpty(), item));
+
+                string workmanship = matches?.Groups["workmanship"]?.Value;
+
+                if (!String.IsNullOrEmpty(matches?.Groups["byslot"]?.Value))
+                {
+                    handItems(target, () => prepareHandBySlot(item));
+                }
+                else if (item.Equals("comps!"))
+                {
+                    handItems(target, prepareHandComps);
+                }
+                else if (item.Equals("full!"))
+                {
+                    handItems(target, prepareHandFull);
+                }
+                else if (item.Equals("keys!"))
+                {
+                    handItems(target, prepareHandKeys);
+                }
+                else if (item.Equals("money!") || item.Equals("mmd!") || item.Equals("pyreal!"))
+                {
+                    handItems(target, prepareHandKeys);
+                }
+                else if (item.Equals("partial!"))
+                {
+                    handItems(target, prepareHandPartial);
+                }
+                else if (item.Equals("rares!"))
+                {
+                    handItems(target, prepareHandRares);
+                }
+                else if (item.Equals("scrolls!"))
+                {
+                    handItems(target, prepareHandScrolls);
+                }
+                else if (item.Equals("jewels!") || item.Equals("undies!"))
+                {
+                    handItems(target, () => prepareHandBySlot(item));
+                }
+                else if (workmanship != null)
+                {
+                    globalFilter.materialId = BestMatchingMaterialID(item);
+
+                    globalFilter.ParseMinWork(workmanship);
+                    globalFilter.ParseMaxWork(workmanship);
+
+                    if (globalFilter.materialId > 0)
+                    {
+                        handItems(target, prepareHandSalvage);
+                    }
+                    else
+                    {
+                        WriteToChat(String.Format("Unknown material {0}", item));
+                    }
+                }
+                else
+                {
+                    handItems(target, () => prepareByName(item));
+                }
+            }
+            catch (Exception ex)
+            {
+                WriteToChat(ex.Message);
+            }
+
         }
 
     }
