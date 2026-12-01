@@ -145,7 +145,7 @@ namespace MuleThis
             {
                 if (wo.ObjectClass == ObjectClass.Scroll)
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         if (!added.Contains(wo.Name))
                         {
@@ -164,7 +164,7 @@ namespace MuleThis
             {
                 if (itemIsMoney(wo))
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -179,7 +179,7 @@ namespace MuleThis
             {
                 if (wo.ObjectClass == ObjectClass.Salvage && wo.Values(LongValueKey.UsesRemaining, 100) == 100)
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -194,7 +194,7 @@ namespace MuleThis
             {
                 if (wo.ObjectClass == ObjectClass.Salvage && wo.Values(LongValueKey.UsesRemaining, 100) != 100)
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -209,7 +209,7 @@ namespace MuleThis
             {
                 if (itemIsLootKey(wo))
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -224,7 +224,7 @@ namespace MuleThis
             {
                 if (itemIsColoToken(wo))
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -239,7 +239,7 @@ namespace MuleThis
             {
                 if (itemIsColoTrophy(wo))
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         if (itemIsGiveable(wo, currentTarget)) itemsToHand.Add(wo.Id);
                     }
@@ -254,7 +254,7 @@ namespace MuleThis
             {
                 if (itemIsDITrophy(wo))
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -269,7 +269,7 @@ namespace MuleThis
             {
                 if (itemIsRare(wo) && !itemIsProtected(wo))
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -284,7 +284,7 @@ namespace MuleThis
             {
                 if (itemIsLevel8Comp(wo))
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -311,7 +311,7 @@ namespace MuleThis
                     {
                         if (p.IsMatch(wo.Name) && (n == null || !n.IsMatch(wo.Name)))
                         {
-                            if (isInAllowedPack(wo))
+                            if (ItemCanBeMuled(wo))
                             {
                                 itemsToHand.Add(wo.Id);
                             }
@@ -342,7 +342,7 @@ namespace MuleThis
             {
                 if (itemIsWeapon(wo, skill, dmg) && !itemIsRare(wo))
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         if (!weaponUntinkedOnlyChk.Checked || wo.Values(LongValueKey.NumberTimesTinkered, 0) < 1)
                         {
@@ -367,7 +367,7 @@ namespace MuleThis
             {
                 if (itemIsArmor(wo))
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         if (!armorUntinkedOnlyChk.Checked || wo.Values(LongValueKey.NumberTimesTinkered, 0) < 1)
                         {
@@ -394,7 +394,7 @@ namespace MuleThis
 
             foreach (WorldObject wo in Core.WorldFilter.GetInventory())
             {
-                if (isInAllowedPack(wo))
+                if (ItemCanBeMuled(wo))
                 {
                     if (wo.Values(LongValueKey.NumberTimesTinkered, 0) <= globalFilter.maxTinks)
                     {
@@ -419,7 +419,7 @@ namespace MuleThis
             {
                 if (wo.ObjectClass == ObjectClass.Salvage && wo.Values(LongValueKey.UsesRemaining, 100) == 100)
                 {
-                    if (isInAllowedPack(wo))
+                    if (ItemCanBeMuled(wo))
                     {
                         if (wo.Values(LongValueKey.Material, 0) == globalFilter.materialId)
                         {
@@ -431,13 +431,22 @@ namespace MuleThis
             }
         }
 
-        private bool isInAllowedPack(WorldObject wo)
+        private bool ItemIsInscribedBySelf(WorldObject wo)
         {
-            return (globalFilter.mainOnly ? itemContainerIsChar(wo) : true)
+            string inscribedBy = (wo.Values(StringValueKey.InscribedBy, String.Empty));
+
+            return !string.IsNullOrEmpty(inscribedBy) && inscribedBy.Equals(Core.CharacterFilter.Name);
+        }
+
+        private bool ItemCanBeMuled(WorldObject wo)
+        {
+            return wo != null
                 && wo.ObjectClass != ObjectClass.Foci
                 && wo.ObjectClass != ObjectClass.Container
                 && wo.Values(LongValueKey.EquippedSlots, 0) == 0
-                && wo.Values(LongValueKey.Attuned, 0) < 1;
+                && wo.Values(LongValueKey.Attuned, 0) < 1
+                && (globalFilter.mainOnly ? itemContainerIsChar(wo) : true)
+                && (pluginSettings.moveItemsInscribedBySelf || !ItemIsInscribedBySelf(wo));
         }
 
         void ExecuteCommand(string text)

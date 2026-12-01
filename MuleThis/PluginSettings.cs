@@ -39,12 +39,16 @@ namespace MuleThis
         public bool armorUntinkedOnlyChk;
         public bool accsUntinkedOnlyChk;
 
+        public bool moveItemsInscribedBySelf = false;
+
         public PluginSettings()
         {
             fromMainOnlyChk = true;
             weaponUntinkedOnlyChk = true;
             armorUntinkedOnlyChk = true;
             accsUntinkedOnlyChk = true;
+
+            moveItemsInscribedBySelf = false;
         }
 
         public static PluginSettings load(string file, string errorLogFile)

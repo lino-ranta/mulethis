@@ -88,7 +88,8 @@ namespace MuleThis
                 destroyWorldFilter();
 
                 ViewDestroy();
-                //TODO: Code for shutdown events
+
+                saveSettings();
             }
             catch (Exception ex)
             {
