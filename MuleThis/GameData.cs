@@ -215,6 +215,20 @@ namespace MuleThis
                 return 0;
         }
 
+        static int BestMatchingMaterialID(string matname)
+        {
+            GenerateMaterialInfo();
+            foreach (KeyValuePair <string, int> kp in matIds)
+            {
+                if (Regex.IsMatch(kp.Key, matname, RegexOptions.IgnoreCase))
+                {
+                    return kp.Value;
+                }
+            }
+
+            return 0;
+        }
+
         static List<string> getLevel8Comps()
         {
             if (level8Comps == null)
@@ -266,8 +280,8 @@ namespace MuleThis
                 accsStyleChoices = new List<string>
                 {
                     "<any>",
-                    AccessoryWorldObjectMatcher.ANY_JEWELRY,
-                    AccessoryWorldObjectMatcher.ANY_CLOTHES,
+                    "<any Jewelry>",
+                    "<any Underwear>",
                     "Bracelet",
                     "Necklace",
                     "Ring",

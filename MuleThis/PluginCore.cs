@@ -36,10 +36,14 @@ namespace MuleThis
 
         private MuleTarget currentTarget;
 
+        private GlobalFilter globalFilter;
+
         protected override void Startup()
         {
             targetS = new MuleTarget();
             targetT = new MuleTarget();
+
+            globalFilter = new GlobalFilter();
 
             itemsToHand = new List<int>();
 
