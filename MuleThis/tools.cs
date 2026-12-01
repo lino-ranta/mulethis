@@ -85,7 +85,7 @@ namespace MuleThis
         {
             if (wo != null)
             {
-                if (wo.ObjectClass == ObjectClass.MeleeWeapon || wo.ObjectClass == ObjectClass.MissileWeapon)
+                if (wo.ObjectClass == ObjectClass.WandStaffOrb || wo.ObjectClass == ObjectClass.MeleeWeapon || wo.ObjectClass == ObjectClass.MissileWeapon)
                 {
                     if (equipSkill != 34 && equipSkill != 43)
                     {
@@ -94,10 +94,7 @@ namespace MuleThis
                             return canDoDamage(wo, damageType);
                         }
                     }
-                }
-                else if (wo.ObjectClass == ObjectClass.WandStaffOrb)
-                {
-                    if (equipSkill == 0 || equipSkill == 34 || equipSkill == 43)
+                    else if (equipSkill == 34 || equipSkill == 43)
                     {
                         int wra = wo.Values(LongValueKey.WieldReqType, 0) == 2 ? wo.Values(LongValueKey.WieldReqAttribute, 0) : 0;
                         if (wra == 0 || wra == equipSkill)

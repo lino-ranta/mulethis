@@ -59,6 +59,7 @@ public class AccessoryWorldObjectMatcher : WorldObjectMatcher
         }
         if (allUnderwear || accsSelector.Contains("Shirt"))
         {
+            this.Includes.Add(26);
             this.Includes.Add(30);
         }
     }

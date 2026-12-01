@@ -2,6 +2,7 @@
 using Decal.Adapter.Wrappers;
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text.RegularExpressions;
 
 namespace MuleThis
@@ -57,6 +58,27 @@ namespace MuleThis
                 currentTarget = null;
             }
             ViewUpdateTexts();
+        }
+
+        int levelWieldReq(WorldObject wo)
+        {
+            const LongValueKey WieldReqType2 = (LongValueKey)270;
+            //const LongValueKey WieldReqAttribute2 = (LongValueKey)270;
+            const LongValueKey WieldReqValue2 = (LongValueKey)270;
+
+            if (wo != null)
+            {
+                if (wo.Values(LongValueKey.WieldReqType, 0) == 7)
+                {
+                    return wo.Values(LongValueKey.WieldReqValue, 0);
+                }
+                if (wo.Values(WieldReqType2, 0) == 7)
+                {
+                    return wo.Values(WieldReqValue2, 0);
+                }
+            }
+
+            return 0;
         }
 
         void handItems(MuleTarget t, FillItemList fillItemList)
@@ -261,7 +283,7 @@ namespace MuleThis
 
             foreach (WorldObject wo in Core.WorldFilter.GetInventory())
             {
-                if (itemIsWeapon(wo, skill, dmg))
+                if (itemIsWeapon(wo, skill, dmg) && !itemIsRare(wo))
                 {
                     if (isInAllowedPack(wo))
                     {
@@ -294,7 +316,8 @@ namespace MuleThis
                         {
                             if (matcher.IsMatch(wo.Name))
                             {
-                                int wieldReq = wo.Values(LongValueKey.WieldReqType, 0) == 7 ? wo.Values(LongValueKey.WieldReqValue, 0) : 0;
+                                int wieldReq = levelWieldReq(wo);
+                                
                                 if (wieldReq >= armorMinWieldSld.Position && wieldReq <= armorMaxWieldSld.Position)
                                 {
                                     itemsToHand.Add(wo.Id);
@@ -324,7 +347,8 @@ namespace MuleThis
                     {
                         if (matcher.IsMatch(wo))
                         {
-                            int wieldReq = wo.Values(LongValueKey.WieldReqType, 0) == 7 ? wo.Values(LongValueKey.WieldReqValue, 0) : 0;
+                            int wieldReq = levelWieldReq(wo);
+
                             if (wieldReq >= accsMinWieldSld.Position && wieldReq <= accsMaxWieldSld.Position)
                             {
                                 itemsToHand.Add(wo.Id);

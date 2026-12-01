@@ -240,6 +240,7 @@ namespace MuleThis
                     { "Celdon", new Regex("^((?!Olthoi).)* Celdon .*$") },
                     { "Chainmail", new Regex("^[A-Za-z ]*Chainmail ") },
                     { "Chiran", new Regex("^[A-Za-z ]*Chiran ") },
+                    { "Covenant", new Regex("^[A-Za-z ]*Covenant ") },
                     { "Diforsa", new Regex("^[A-Za-z ]*Diforsa ") },
                     { "Haebrean", new Regex("^[A-Za-z ]*Haebrean ") },
                     { "Koujia", new Regex("^[A-Za-z ]*Koujia ") },
