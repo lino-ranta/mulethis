@@ -25,7 +25,7 @@ public class ObjectClassWorldObjectMatcher : WorldObjectMatcher
 public class EquipableSlotWorldObjectMatcher : WorldObjectMatcher
 {
 
-    private List<int> Includes;
+    public List<int> Includes;
     public EquipableSlotWorldObjectMatcher(string accsSelector)
     {
         this.Includes = new List<int>();

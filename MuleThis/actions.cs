@@ -112,7 +112,7 @@ namespace MuleThis
                 }
             }
 
-            return 0;
+            return 666;
         }
 
         void handItems(MuleTarget t, FillItemList fillItemList)
@@ -145,7 +145,7 @@ namespace MuleThis
             {
                 if (wo.ObjectClass == ObjectClass.Scroll)
                 {
-                    if (ItemCanBeMuled(wo))
+                    if (ItemCanBeMuled(wo, true))
                     {
                         if (!added.Contains(wo.Name))
                         {
@@ -164,7 +164,7 @@ namespace MuleThis
             {
                 if (itemIsMoney(wo))
                 {
-                    if (ItemCanBeMuled(wo))
+                    if (ItemCanBeMuled(wo, true))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -179,7 +179,7 @@ namespace MuleThis
             {
                 if (wo.ObjectClass == ObjectClass.Salvage && wo.Values(LongValueKey.UsesRemaining, 100) == 100)
                 {
-                    if (ItemCanBeMuled(wo))
+                    if (ItemCanBeMuled(wo, true))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -194,7 +194,7 @@ namespace MuleThis
             {
                 if (wo.ObjectClass == ObjectClass.Salvage && wo.Values(LongValueKey.UsesRemaining, 100) != 100)
                 {
-                    if (ItemCanBeMuled(wo))
+                    if (ItemCanBeMuled(wo, true))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -209,7 +209,7 @@ namespace MuleThis
             {
                 if (itemIsLootKey(wo))
                 {
-                    if (ItemCanBeMuled(wo))
+                    if (ItemCanBeMuled(wo, true))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -224,7 +224,7 @@ namespace MuleThis
             {
                 if (itemIsColoToken(wo))
                 {
-                    if (ItemCanBeMuled(wo))
+                    if (ItemCanBeMuled(wo, true))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -239,7 +239,7 @@ namespace MuleThis
             {
                 if (itemIsColoTrophy(wo))
                 {
-                    if (ItemCanBeMuled(wo))
+                    if (ItemCanBeMuled(wo, true))
                     {
                         if (itemIsGiveable(wo, currentTarget)) itemsToHand.Add(wo.Id);
                     }
@@ -254,7 +254,7 @@ namespace MuleThis
             {
                 if (itemIsDITrophy(wo))
                 {
-                    if (ItemCanBeMuled(wo))
+                    if (ItemCanBeMuled(wo, true))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -267,9 +267,9 @@ namespace MuleThis
             itemsToHand.Clear();
             foreach (WorldObject wo in Core.WorldFilter.GetInventory())
             {
-                if (itemIsRare(wo) && !itemIsProtected(wo))
+                if (ItemIsRare(wo))
                 {
-                    if (ItemCanBeMuled(wo))
+                    if (ItemCanBeMuled(wo, true) && !ItemIsArmor(wo) && !ItemIsWeapon(wo))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -284,7 +284,7 @@ namespace MuleThis
             {
                 if (itemIsLevel8Comp(wo))
                 {
-                    if (ItemCanBeMuled(wo))
+                    if (ItemCanBeMuled(wo, true))
                     {
                         itemsToHand.Add(wo.Id);
                     }
@@ -311,7 +311,7 @@ namespace MuleThis
                     {
                         if (p.IsMatch(wo.Name) && (n == null || !n.IsMatch(wo.Name)))
                         {
-                            if (ItemCanBeMuled(wo))
+                            if (ItemCanBeMuled(wo, true))
                             {
                                 itemsToHand.Add(wo.Id);
                             }
@@ -340,11 +340,11 @@ namespace MuleThis
 
             foreach (WorldObject wo in Core.WorldFilter.GetInventory())
             {
-                if (itemIsWeapon(wo, skill, dmg) && !itemIsRare(wo))
+                if (ItemIsWeapon(wo, skill, dmg) && !ItemIsRare(wo))
                 {
                     if (ItemCanBeMuled(wo))
                     {
-                        if (!weaponUntinkedOnlyChk.Checked || wo.Values(LongValueKey.NumberTimesTinkered, 0) < 1)
+                        if (wo.Values(LongValueKey.NumberTimesTinkered, 0) <= globalFilter.maxTinks)
                         {
                             itemsToHand.Add(wo.Id);
                         }
@@ -365,17 +365,17 @@ namespace MuleThis
 
             foreach (WorldObject wo in Core.WorldFilter.GetInventory())
             {
-                if (itemIsArmor(wo))
+                if (ItemIsArmor(wo) && !ItemIsRare(wo))
                 {
                     if (ItemCanBeMuled(wo))
                     {
-                        if (!armorUntinkedOnlyChk.Checked || wo.Values(LongValueKey.NumberTimesTinkered, 0) < 1)
+                        if (wo.Values(LongValueKey.NumberTimesTinkered, 0) <= globalFilter.maxTinks)
                         {
                             if (matcher.IsMatch(wo.Name))
                             {
                                 int wieldReq = levelWieldReq(wo);
                                 
-                                if (wieldReq >= armorMinWieldSld.Position && wieldReq <= armorMaxWieldSld.Position)
+                                if (WieldMatchesGlobalFilter(wieldReq))
                                 {
                                     itemsToHand.Add(wo.Id);
                                 }
@@ -392,6 +392,10 @@ namespace MuleThis
 
             WorldObjectMatcher matcher = new EquipableSlotWorldObjectMatcher(slotDescription);
 
+            //WriteToChat("Looking for items going into slots that match " + slotDescription + " // " + String.Join(",", ((EquipableSlotWorldObjectMatcher)matcher).Includes));
+
+            WriteToChat($"Looking for items with {globalFilter.minWield} < wield < {globalFilter.maxWield}");
+
             foreach (WorldObject wo in Core.WorldFilter.GetInventory())
             {
                 if (ItemCanBeMuled(wo))
@@ -402,7 +406,7 @@ namespace MuleThis
                         {
                             int wieldReq = levelWieldReq(wo);
 
-                            if (wieldReq >= globalFilter.minWield && wieldReq <= globalFilter.maxWield)
+                            if (WieldMatchesGlobalFilter(wieldReq))
                             {
                                 itemsToHand.Add(wo.Id);
                             }
@@ -419,34 +423,29 @@ namespace MuleThis
             {
                 if (wo.ObjectClass == ObjectClass.Salvage && wo.Values(LongValueKey.UsesRemaining, 100) == 100)
                 {
-                    if (ItemCanBeMuled(wo))
+                    if (ItemCanBeMuled(wo, true))
                     {
                         if (wo.Values(LongValueKey.Material, 0) == globalFilter.materialId)
                         {
                             double work = Math.Floor(wo.Values(DoubleValueKey.SalvageWorkmanship, 0));
-                            if (work >= minworkSld.Position && work <= maxworkSld.Position) itemsToHand.Add(wo.Id);
+                            if (WorkMatchesGlobalFilter(work))
+                            {
+                                itemsToHand.Add(wo.Id);
+                            }
                         }
                     }
                 }
             }
         }
 
-        private bool ItemIsInscribedBySelf(WorldObject wo)
+        bool WorkMatchesGlobalFilter(double work)
         {
-            string inscribedBy = (wo.Values(StringValueKey.InscribedBy, String.Empty));
-
-            return !string.IsNullOrEmpty(inscribedBy) && inscribedBy.Equals(Core.CharacterFilter.Name);
+            return work >= globalFilter.minWork && (globalFilter.maxWork > 0 ? work <= globalFilter.maxWork : true);
         }
 
-        private bool ItemCanBeMuled(WorldObject wo)
+        bool WieldMatchesGlobalFilter(int wield)
         {
-            return wo != null
-                && wo.ObjectClass != ObjectClass.Foci
-                && wo.ObjectClass != ObjectClass.Container
-                && wo.Values(LongValueKey.EquippedSlots, 0) == 0
-                && wo.Values(LongValueKey.Attuned, 0) < 1
-                && (globalFilter.mainOnly ? itemContainerIsChar(wo) : true)
-                && (pluginSettings.moveItemsInscribedBySelf || !ItemIsInscribedBySelf(wo));
+            return wield >= globalFilter.minWield && (globalFilter.maxWield > 0 ? wield <= globalFilter.maxWield : true);
         }
 
         void ExecuteCommand(string text)

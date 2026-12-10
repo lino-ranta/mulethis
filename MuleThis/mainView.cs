@@ -396,35 +396,32 @@ namespace MuleThis
         void byNameBtn_Hit(object sender, EventArgs e)
         {
             MuleTarget t = ((IButton)sender).Id == byNameSBtn.Id ? targetS : targetT;
-            globalFilter.Reset();
-            globalFilter.mainOnly = fromMainOnlyChk.Checked;
 
+            UpdateGlobalFilter(null, null, null);
             handItems(t, () => prepareByName(byNameMatchTxt.Text, byNameNoMatchTxt.Text));
         }
 
         void weaponBtn_Hit(object sender, EventArgs e)
         {
             MuleTarget t = ((IButton)sender).Id == weaponSBtn.Id ? targetS : targetT;
-            globalFilter.Reset();
-            globalFilter.mainOnly = fromMainOnlyChk.Checked;
+
+            UpdateGlobalFilter(null, null, weaponUntinkedOnlyChk);
             handItems(t, prepareHandWeapons);
         }
 
         void armorBtn_Hit(object sender, EventArgs e)
         {
             MuleTarget t = ((IButton)sender).Id == armorSBtn.Id ? targetS : targetT;
-            globalFilter.Reset();
-            globalFilter.mainOnly = fromMainOnlyChk.Checked;
+
+            UpdateGlobalFilter(armorMinWieldSld, armorMaxWieldSld, armorUntinkedOnlyChk);
             handItems(t, prepareHandArmor);
         }
 
         void accsBtn_Hit(object sender, EventArgs e)
         {
             MuleTarget t = ((IButton)sender).Id == accsSBtn.Id ? targetS : targetT;
-            globalFilter.Reset();
-            globalFilter.mainOnly = fromMainOnlyChk.Checked;
-            globalFilter.maxTinks = accsUntinkedOnlyChk.Checked ? 0 : 10;
 
+            UpdateGlobalFilter(accsMinWieldSld, accsMaxWieldSld, accsUntinkedOnlyChk);
             handItems(t, () => prepareHandBySlot(accsStyleCho.Text[accsStyleCho.Selected]));
         }
 
@@ -437,9 +434,7 @@ namespace MuleThis
         {
             MuleTarget t = ((IButton)sender).Id == slvgSBtn.Id ? targetS : targetT;
 
-            globalFilter.Reset();
-            globalFilter.mainOnly = fromMainOnlyChk.Checked;
-            globalFilter.materialId = getMaterialID(materialCho.Text[materialCho.Selected]);
+            UpdateGlobalFilterForSalvage();
             handItems(t, prepareHandSalvage);
         }
 
@@ -503,6 +498,39 @@ namespace MuleThis
             else if (btn.Id == trophiesSBtn.Id)
             {
                 handItems(getGarbage(), prepareHandTrophies);
+            }
+        }
+
+        void UpdateGlobalFilterForSalvage()
+        {
+            globalFilter.Reset();
+            globalFilter.mainOnly = fromMainOnlyChk.Checked;
+
+            globalFilter.minWork = minworkSld.Position;
+            globalFilter.maxWork = maxworkSld.Position;
+
+            globalFilter.materialId = getMaterialID(materialCho.Text[materialCho.Selected]);
+        }
+
+        void UpdateGlobalFilter(ISlider minWieldSld, ISlider maxWieldSld, ICheckBox untinkedChk)
+        {
+            globalFilter.Reset();
+
+            globalFilter.mainOnly = fromMainOnlyChk.Checked;
+
+            if (minWieldSld != null)
+            {
+                globalFilter.minWield = minWieldSld.Position;
+            }
+
+            if (maxWieldSld != null)
+            {
+                globalFilter.maxWield = maxWieldSld.Position;
+            }
+
+            if (untinkedChk != null)
+            {
+                globalFilter.maxTinks = untinkedChk.Checked ? 0 : 10;
             }
         }
 

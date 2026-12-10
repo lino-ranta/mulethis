@@ -1,5 +1,9 @@
 ﻿# Releases
 
+## 1.6.1.0 (2026-12-10)
+
+* fix: correctly identify giveable accessories ([5152b8a](https://github.com/lino-ranta/mulethis/commit/5152b8a))
+
 ## 1.6.0.0 (2026-12-01)
 
 * fix: do not move items inscribed by self ([4870eff](https://github.com/lino-ranta/mulethis/commit/4870eff))

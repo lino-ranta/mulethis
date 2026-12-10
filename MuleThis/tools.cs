@@ -26,7 +26,7 @@ namespace MuleThis
 
         bool itemIsGiveable(WorldObject wo)
         {
-            return itemIsInInventory(wo) && wo.Values(LongValueKey.Attuned, 1) == 0;
+            return itemIsInInventory(wo) && wo.Values(LongValueKey.Attuned, 0) == 0;
         }
 
         bool itemIsGiveable(WorldObject wo, MuleTarget t)
@@ -40,15 +40,14 @@ namespace MuleThis
             return wo != null && coloTrophies.Contains(wo.Name) && (wo.ObjectClass == ObjectClass.Armor || wo.ObjectClass == ObjectClass.MeleeWeapon);
         }
 
-        bool itemIsRare(WorldObject wo)
+        bool ItemIsRare(WorldObject wo)
         {
             return wo != null && wo.Values(LongValueKey.IconUnderlay, 0) == 23308;
         }
 
         bool itemIsProtected(WorldObject wo)
         {
-            return wo == null || wo.Values(LongValueKey.EquippedSlots, 0) != 0 ||
-                wo.Values(StringValueKey.InscribedBy, String.Empty).Equals(Core.CharacterFilter.Name);
+            return wo == null || wo.Values(LongValueKey.EquippedSlots, 0) != 0 || ItemIsInscribedBySelf(wo);
         }
 
         bool itemIsColoToken(WorldObject wo)
@@ -86,18 +85,30 @@ namespace MuleThis
             return wo != null && (wo.ObjectClass == ObjectClass.Misc || wo.ObjectClass == ObjectClass.CraftedAlchemy) && getLevel8Comps().Contains(wo.Name);
         }
 
-        bool itemIsWeapon(WorldObject wo, int equipSkill, int damageType)
+        bool ItemIsWeapon(WorldObject wo)
+        {
+            return ItemIsWeapon(wo, 0, 0);
+        }
+
+        bool ItemIsWeapon(WorldObject wo, int equipSkill, int damageType)
         {
             if (wo != null)
             {
-                if (wo.ObjectClass == ObjectClass.WandStaffOrb || wo.ObjectClass == ObjectClass.MeleeWeapon || wo.ObjectClass == ObjectClass.MissileWeapon)
+                bool isWeaponLike = wo.ObjectClass == ObjectClass.WandStaffOrb
+                    || wo.ObjectClass == ObjectClass.MeleeWeapon
+                    || wo.ObjectClass == ObjectClass.MissileWeapon
+                    || wo.Values(LongValueKey.EquipableSlots, 0) == 1048576; // anything that can be held in main hand
+
+                if (isWeaponLike)
                 {
-                    if (equipSkill != 34 && equipSkill != 43)
+                    if (wo.Values(LongValueKey.StackMax) > 1)
                     {
-                        if (equipSkill == 0 || wo.Values(LongValueKey.EquipSkill, 0) == equipSkill)
-                        {
-                            return canDoDamage(wo, damageType);
-                        }
+                        return false; // no arrows etc
+                    }
+
+                    if (damageType == 0)
+                    { 
+                        return true; 
                     }
                     else if (equipSkill == 34 || equipSkill == 43)
                     {
@@ -107,14 +118,51 @@ namespace MuleThis
                             return canDoDamage(wo, wra == 0 ? 0 : damageType);
                         }
                     }
+                    else
+                    {
+                        if (equipSkill == 0 || wo.Values(LongValueKey.EquipSkill, 0) == equipSkill)
+                        {
+                            return canDoDamage(wo, damageType);
+                        }
+                    }
                 }
             }
             return false;
         }
 
-        bool itemIsArmor(WorldObject wo)
+        bool ItemIsArmor(WorldObject wo)
         {
-            return wo != null && (wo.ObjectClass == ObjectClass.Armor);
+            return wo != null && wo.ObjectClass == ObjectClass.Armor;
+        }
+
+        bool ItemIsInscribedBySelf(WorldObject wo)
+        {
+            string inscribedBy = wo.Values(StringValueKey.InscribedBy, String.Empty);
+
+            if (string.IsNullOrEmpty(inscribedBy))
+            {
+                return false;
+            }
+
+            return inscribedBy.Equals(Core.CharacterFilter.Name);
+        }
+
+
+        bool ItemCanBeMuled(WorldObject wo)
+        {
+            return ItemCanBeMuled(wo, false);
+        }
+
+        bool ItemCanBeMuled(WorldObject wo, bool allowMissingIdData)
+        {
+            return wo != null
+                && wo.ObjectClass != ObjectClass.Foci
+                && wo.ObjectClass != ObjectClass.Container
+                && (allowMissingIdData || wo.HasIdData)
+                && wo.Values(LongValueKey.EquippedSlots, 0) <= 0
+                && itemIsGiveable(wo)
+                && (globalFilter.mainOnly ? itemContainerIsChar(wo) : true)
+                && (pluginSettings.moveItemsInscribedBySelf ? true : !ItemIsInscribedBySelf(wo));
         }
 
         private bool canDoDamage(WorldObject wo, int damageType)
@@ -198,6 +246,5 @@ namespace MuleThis
                 };
             }
         }
-
     }
 }
