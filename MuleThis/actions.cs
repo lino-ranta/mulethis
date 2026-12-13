@@ -392,10 +392,6 @@ namespace MuleThis
 
             WorldObjectMatcher matcher = new EquipableSlotWorldObjectMatcher(slotDescription);
 
-            //WriteToChat("Looking for items going into slots that match " + slotDescription + " // " + String.Join(",", ((EquipableSlotWorldObjectMatcher)matcher).Includes));
-
-            WriteToChat($"Looking for items with {globalFilter.minWield} < wield < {globalFilter.maxWield}");
-
             foreach (WorldObject wo in Core.WorldFilter.GetInventory())
             {
                 if (ItemCanBeMuled(wo))
